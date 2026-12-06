@@ -1,0 +1,32 @@
+name: Tests
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  unittest:
+    name: Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.11', '3.13']
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: python -m unittest discover -s tests -v
+      - name: Run the README example
+        run: |
+          python -m kzp_prices examples/synthetic-kzp.zip --date 2026-12-01 --chain metro > sample.jsonl
+          python -c "import json; from pathlib import Path; row, = map(json.loads, Path('sample.jsonl').read_text(encoding='utf-8').splitlines()); assert row['chain'] == 'metro' and row['price_eur'] == '4.50'"
