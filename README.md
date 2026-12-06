@@ -18,6 +18,19 @@ Each line contains the snapshot date, retailer, product code and name, regular a
 
 Only recognized retailer CSVs in the documented column order are supported. Rows with missing names or invalid regular prices are skipped. Malformed CSV records are skipped and counted on stderr. The CLI reports unreadable files on stderr and exits nonzero. A later member can fail after earlier rows have been emitted, so only use the output after a successful exit.
 
+## CSV export
+
+```sh
+python3 -m kzp_prices snapshot.zip --date 2026-12-01 --format csv > prices.csv
+```
+
+CSV is UTF-8 with one header, in this order: `snapshot_date`, `chain`,
+`product_code`, `name`, `price_eur`, `promo_price_eur`,
+`store_external_id`, `store_name`, `store_address`, `ekatte`.
+Missing optional values are empty fields. Prices remain decimal strings in EUR.
+When opening the file in a spreadsheet, import code columns as text to preserve
+leading zeros. JSON Lines remains the default.
+
 ## Development
 
 ```sh

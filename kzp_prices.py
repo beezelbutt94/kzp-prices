@@ -138,16 +138,38 @@ def read_archive(path: Path, day: date, chains: set[str]) -> Iterator[dict[str, 
                 raise ValueError(f"{entry.filename!r}: {exc}") from exc
 
 
+_CSV_COLUMNS = (
+    "snapshot_date",
+    "chain",
+    "product_code",
+    "name",
+    "price_eur",
+    "promo_price_eur",
+    "store_external_id",
+    "store_name",
+    "store_address",
+    "ekatte",
+)
+
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path, help="Local KZP ZIP archive")
     parser.add_argument("--date", required=True, type=date.fromisoformat, help="Snapshot date (YYYY-MM-DD)")
     parser.add_argument("--chain", action="append", choices=sorted(CHAIN_FILE_PREFIXES), help="Retailer to include (repeatable)")
+    parser.add_argument("--format", choices=("jsonl", "csv"), default="jsonl", help="Output format (default: jsonl)")
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
     try:
-        for record in read_archive(args.archive, args.date, set(args.chain or CHAIN_FILE_PREFIXES)):
-            print(json.dumps(record, ensure_ascii=False))
+        records = read_archive(args.archive, args.date, set(args.chain or CHAIN_FILE_PREFIXES))
+        if args.format == "csv":
+            writer = csv.DictWriter(sys.stdout, fieldnames=_CSV_COLUMNS, lineterminator="\n")
+            writer.writeheader()
+            writer.writerows(records)
+        else:
+            for record in records:
+                print(json.dumps(record, ensure_ascii=False))
     except (OSError, ValueError, zipfile.BadZipFile) as exc:
         print(f"kzp-prices: {exc}", file=sys.stderr)
         return 1
